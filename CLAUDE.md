@@ -8,6 +8,7 @@ One marketplace (`claude-sdd`) with one plugin (`sdd`, in `plugins/sdd/`). Consu
   - `skills/`, `agents/`, `commands/`, `hooks/hooks.json`: components in the default folders.
   - `bin/sdd-*`: thin launchers, on the Bash tool's PATH. `lib/sdd/`: the Python code, with `adapters/`.
   - `docs/`, `templates/`, `tests/`, `README.md`, `CHANGELOG.md`.
+- Visitor docs, not shipped: root `README.md` (landing page), `docs/getting-started.md` (install to first merge), `CONTRIBUTING.md` (develop, check, release). A change to a component, the install steps or the flow's steps updates them in the same change.
 
 ## Commands
 - Validate: `claude plugin validate --strict .` and `claude plugin validate --strict plugins/sdd`.
