@@ -1,14 +1,13 @@
 """The consuming repo's settings: `.claude/sdd.json` at the git top level, with defaults.
 
-Every path in `sdd.json` is relative to the repo root, except `docs.numbered` and
-`docs.roadmaps`, which are relative to `docs.root`.
+Every path in `sdd.json` is relative to the repo root.
 """
 
 from __future__ import annotations
 
 import json
-import re
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,7 +16,9 @@ from sdd.adapters import Adapter, load_adapter
 CONFIG_FILE = Path(".claude") / "sdd.json"
 PLUGIN = Path(__file__).resolve().parents[2]
 TEMPLATES = PLUGIN / "templates"
-NEVER = r"(?!x)x"
+OVERLAY = Path(".claude") / "sdd-overlay.md"
+# Keys sdd 0.1 read for tracing specs to requirement docs and roadmaps; 0.2 dropped them.
+DROPPED_DOCS_KEYS = ("numbered", "requirements", "roadmaps", "stage_letters", "stageless")
 
 
 class ConfigError(Exception):
@@ -59,11 +60,6 @@ class Config:
     docs_root: Path | None = None
     overlay: Path | None = None
     specs: Path | None = None
-    numbered: dict[str, Path] = field(default_factory=dict)
-    requirements: tuple[str, ...] = ()
-    roadmaps: tuple[Path, ...] = ()
-    stage_letters: str = ""
-    stageless: tuple[str, ...] = ()
     tooling_folder: str = "tooling"
     max_steps: int = 8
     readme_limit_kb: int = 25
@@ -76,11 +72,7 @@ class Config:
     def __post_init__(self) -> None:
         self.docs_root = self.docs_root or self.root / "docs"
         self.specs = self.specs or self.docs_root / "specs"
-
-    @property
-    def stage_id(self) -> str:
-        """Regex of a stage item ID such as `B1.3`, or one that never matches."""
-        return rf"[{re.escape(self.stage_letters)}]\d(?:\.\d+)+" if self.stage_letters else NEVER
+        self.overlay = self.overlay or self.root / OVERLAY
 
     def template(self, name: str) -> Path:
         """The repo's own `<specs>/_template/<name>` if it has one, else the plugin's."""
@@ -149,11 +141,6 @@ def from_dict(root: Path, data: dict) -> Config:
         docs_root=docs_root,
         overlay=root / docs["overlay"] if docs.get("overlay") else None,
         specs=root / docs["specs"] if docs.get("specs") else None,
-        numbered={prefix: docs_root / file for prefix, file in docs.get("numbered", {}).items()},
-        requirements=tuple(docs.get("requirements", ())),
-        roadmaps=tuple(docs_root / file for file in docs.get("roadmaps", ())),
-        stage_letters=docs.get("stage_letters", ""),
-        stageless=tuple(docs.get("stageless", ())),
         tooling_folder=docs.get("tooling_folder", "tooling"),
         max_steps=int(docs.get("max_steps", 8)),
         readme_limit_kb=int(docs.get("readme_limit_kb", 25)),
@@ -162,9 +149,8 @@ def from_dict(root: Path, data: dict) -> Config:
         exempt_agents=tuple(git.get("exempt_agents", ("sdd:spec-editor",))),
         never_stage=tuple(git.get("never_stage", ())),
     )
-    for prefix in config.requirements:
-        if prefix not in config.numbered:
-            raise ConfigError(f"docs.requirements names {prefix}, which docs.numbered lacks")
+    if dropped := [f"docs.{key}" for key in DROPPED_DOCS_KEYS if key in docs]:
+        print(f"sdd: {CONFIG_FILE} has {', '.join(dropped)}, which sdd no longer reads; remove them", file=sys.stderr)
     for name, spec in data.get("projects", {}).items():
         folder = root / spec.get("path", name)
         parts = [

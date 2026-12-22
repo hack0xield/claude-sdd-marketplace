@@ -12,13 +12,8 @@ from sdd.config import Config
 
 @pytest.fixture
 def cfg(tmp_path: Path) -> Config:
-    """Specs in tmp_path/specs, one roadmap with stage item B0.1, tooling in agent-workflow/."""
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "roadmap.md").write_text("# Roadmap\n\n- **B0.1** A sample item\n")
-    settings = {
-        "docs": {"specs": "specs", "roadmaps": ["roadmap.md"], "stage_letters": "AB", "tooling_folder": "agent-workflow"}
-    }
-    return config(tmp_path, settings)
+    """Specs in tmp_path/specs, tooling in agent-workflow/."""
+    return config(tmp_path, {"docs": {"specs": "specs", "tooling_folder": "agent-workflow"}})
 
 SPEC = """# Spec
 
@@ -107,13 +102,17 @@ def test_normal_check_and_verification_lines_pass(tmp_path: Path, cfg: Config) -
     assert backtick_findings(tmp_path, cfg, check, verification) == []
 
 
-def test_verification_lines_leave_the_stage_line_readable(tmp_path: Path, cfg: Config) -> None:
-    folder = tmp_path / "specs" / "backtester" / "B0-sample"
+def test_a_feature_spec_needs_no_stage_line_and_cites_ids_freely(tmp_path: Path, cfg: Config) -> None:
+    # sdd 0.2: the spec is the standard; its sources and their IDs are free text (conventions 7.5).
+    folder = tmp_path / "specs" / "backtester" / "sample"
     folder.mkdir(parents=True)
-    (folder / "spec.md").write_text(SPEC.replace("Stage: —", "Stage: `B0.1`"), encoding="utf-8")
+    spec = SPEC.replace("- Stage: —\n", "").replace("shall pass.", "shall pass. (covers REQ-9.9, B7.1)")
+    (folder / "spec.md").write_text(spec, encoding="utf-8")
     (folder / "plan.md").write_text(PLAN.format(check=PYTEST, verification=PYTEST), encoding="utf-8")
 
-    assert "the 'Stage:' line names no stage item" not in cs.check_spec(folder, cfg)
+    found = cs.check_spec(folder, cfg)
+
+    assert not [line for line in found if "Stage" in line or "REQ-9.9" in line or "B7.1" in line], found
 
 
 def cd_findings(tmp_path: Path, cfg: Config, plan: str) -> list[str]:

@@ -1,9 +1,9 @@
-# <stage-id>: <feature title>
+# <feature title>
 
 <!-- Rules: sdd conventions §7; written by the spec-creator skill. What and why only: criteria pin the contract and its observable results (conventions 7.12); files, steps, order and mechanisms go in plan.md. Delete this line. -->
 
 - Status: draft
-- Stage: `<item IDs>` — Done when: "<quote from the roadmap>"
+- Sources: <where the requirements come from: a doc and its items, an issue, a brief, the owner's interview>
 - Supersedes: — (or `<spec> D-n`, an older decision this spec replaces)
 
 ## 1. Problem and motivation
@@ -16,7 +16,7 @@
 
 ## 3. Non-goals
 
-- 3.1 `<item IDs>` — <why it is out> (one entry per reason; an entry without IDs is a plain follow-up)
+- 3.1 <what is out> — <why> (one entry per reason)
 
 ## 4. User stories
 
@@ -24,7 +24,7 @@
 
 ## 5. Acceptance criteria
 
-- **AC-1** WHEN <trigger>, the <subject> shall <response>. (covers `<item IDs>`)
+- **AC-1** WHEN <trigger>, the <subject> shall <response>. (covers `<source item IDs>`, only when the sources number their items)
 
 ## 6. Edge cases
 

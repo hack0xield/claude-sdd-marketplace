@@ -1,10 +1,10 @@
-"""Check that a feature spec maps its requirements (conventions 3.5, 7.6, 7.7, 7.9, 8.2, 8.3, 8.10, 8.11).
+"""Check the form of a feature spec and its plan (conventions 3.5, 7.7, 7.9, 8.2, 8.3, 8.10, 8.11).
 
 sdd-check-spec <spec folder>     check one spec and its plan
-sdd-check-spec --coverage        requirement items no stage item cites
-sdd-check-spec --stage <stage>   stage items no done spec covers
 
-Doc layout, ID prefixes and limits come from `.claude/sdd.json` (`docs`).
+It checks form and state, not where the requirements come from: a spec's sources are
+whatever the repo uses (conventions 3.2). The specs folder and limits come from
+`.claude/sdd.json` (`docs`).
 Exit 0: nothing found. Exit 1: something found. Exit 2: wrong usage or a bad sdd.json.
 """
 
@@ -19,91 +19,12 @@ from sdd import config as sdd_config
 from sdd.config import Config
 from sdd.plan_text import CHECK, LEADING_COMMAND, PROJECT, VERIFICATION
 
-NUMBER = r"\d+a?(?:\.\d+)+"
-REMOVED = re.compile(r"^\*(Dropped|Moved)\b")
 CRITERION = re.compile(r"\*\*(AC-\d+)\*\*")
 STATUSES = ("draft", "approved", "in progress", "done")
 EARS_START = re.compile(r"^(?:(?:WHERE|WHILE|WHEN|IF)\b|The\b)")
 PROVENANCE = re.compile(r"\[(?:reused|deterministic|new|external): [^\]]+\]")
 FINDING = re.compile(r"^\[[ x!-]\] R\d+\.\d+ (spec|requirement|correctness|rule|test gap|scope): .+ — .+$")
 BACKTICK = "holds a backtick; write it without one (conventions 8.3)"
-
-
-class Docs:
-    """The ID patterns and numbered docs of one repo."""
-
-    def __init__(self, cfg: Config) -> None:
-        self.cfg = cfg
-        self.stage = cfg.stage_id
-        prefixes = "|".join(re.escape(p) for p in sorted(cfg.numbered, key=len, reverse=True))
-        ids = ([rf"(?:{prefixes})-{NUMBER}"] if prefixes else []) + [self.stage]
-        self.id = "(?:" + "|".join(ids) + ")"
-        self.citation = re.compile(rf"(?<![\w.-])({self.id})(?:`?[–-]`?({self.id}|{NUMBER})(?![\w-]))?")
-        self.item = re.compile(rf"^\s*- \*\*({NUMBER}|{self.stage})\*\* ?(.*)$")
-
-    def cited(self, text: str) -> set[str]:
-        """IDs in text, with ranges such as REQ-1.18–1.20 expanded."""
-        found = set()
-        for start, end in self.citation.findall(text):
-            found.add(start)
-            if not end:
-                continue
-            head, _, first = start.rpartition(".")
-            end_head, _, last = end.rpartition(".")
-            same_parent = end_head in (head, head.split("-")[-1], head.lstrip(self.cfg.stage_letters))
-            if same_parent and first.isdigit() and last.isdigit() and int(last) >= int(first):
-                found.update(f"{head}.{n}" for n in range(int(first), int(last) + 1))
-            else:
-                found.add(end)
-        return found
-
-    def items(self, path: Path, prefix: str = "", removed: bool = False) -> dict[str, str]:
-        """Numbered items of a doc: ID -> text, without removed items (only them with `removed`)."""
-        if not path.exists():
-            return {}
-        result: dict[str, str] = {}
-        current = None
-        for line in path.read_text(encoding="utf-8").splitlines():
-            match = self.item.match(line)
-            if match:
-                current = prefix + match.group(1)
-                result[current] = match.group(2)
-            elif line and not line.startswith(" "):
-                current = None
-            elif current:
-                result[current] += "\n" + line
-        return {key: text for key, text in result.items() if bool(REMOVED.match(text)) == removed}
-
-    def removed_ids(self) -> set[str]:
-        """Dropped or moved items of the numbered docs and roadmaps (conventions 2.3)."""
-        found = {key for prefix, path in self.cfg.numbered.items() for key in self.items(path, f"{prefix}-", removed=True)}
-        return found | {key for roadmap in self.cfg.roadmaps for key in self.items(roadmap, removed=True)}
-
-    def requirements(self) -> dict[str, str]:
-        return {
-            key: text
-            for prefix in self.cfg.requirements
-            for key, text in self.items(self.cfg.numbered[prefix], f"{prefix}-").items()
-        }
-
-    def stage_items(self) -> dict[str, str]:
-        return {
-            key: text
-            for roadmap in self.cfg.roadmaps
-            for key, text in self.items(roadmap).items()
-            if re.fullmatch(self.stage, key)
-        }
-
-    def criteria_ids(self, parts: dict[str, str]) -> set[str]:
-        found = set()
-        for entry in entries(parts.get("Acceptance criteria", "")):
-            for group in re.findall(r"\(covers ([^)]*)\)", entry):
-                found |= self.cited(group)
-        return found
-
-    def stage_ids(self, text: str) -> set[str]:
-        match = re.search(r"^- Stage:(.*)$", text, re.MULTILINE)
-        return self.cited(match.group(1).split("Done when")[0]) if match else set()
 
 
 def enters_project(command: str, project: str | None) -> bool:
@@ -134,23 +55,6 @@ def cut_off(text: str, match: re.Match | None) -> bool:
     return False
 
 
-def is_self_or_child(item: str, parent: str) -> bool:
-    return item == parent or item.startswith(parent + ".")
-
-
-def covered(item: str, cites: set[str], known: dict[str, str]) -> bool:
-    """Cited itself, through a parent, or through all of its sub-items."""
-    if any(is_self_or_child(item, cite) for cite in cites):
-        return True
-    depth = item.count(".") + 1
-    children = [key for key in known if key.startswith(item + ".") and key.count(".") == depth]
-    return bool(children) and all(covered(child, cites, known) for child in children)
-
-
-def key_order(item: str) -> list:
-    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", item)]
-
-
 def sections(text: str) -> dict[str, str]:
     """Text per '## n. Name' heading."""
     parts = re.split(r"^## \d+\. (.+)$", text, flags=re.MULTILINE)
@@ -170,26 +74,11 @@ def entries(body: str) -> list[str]:
 
 def check_spec(folder: Path, cfg: Config | None = None) -> list[str]:
     cfg = cfg or sdd_config.load(folder)
-    docs = Docs(cfg)
     spec_path, plan_path = folder / "spec.md", folder / "plan.md"
     text = spec_path.read_text(encoding="utf-8")
     plan = plan_path.read_text(encoding="utf-8") if plan_path.exists() else ""
     parts, plan_parts = sections(text), sections(plan)
-    requirements = docs.requirements()
-    stages = docs.stage_items()
-    known = {**requirements, **stages}
-    for prefix, path in cfg.numbered.items():
-        if prefix not in cfg.requirements:
-            known |= docs.items(path, f"{prefix}-")
-
-    # A done spec keeps its text when a later change moves or drops an item it cites (conventions 5.4).
-    done = re.search(r"^- Status: *done *$", text, re.MULTILINE)
-    allowed = known.keys() | (docs.removed_ids() if done else set())
-    found = [
-        f"cited ID {item} does not exist or was removed"
-        for item in sorted(docs.cited(text + plan), key=key_order)
-        if item not in allowed
-    ]
+    found: list[str] = []
 
     for name in sections(cfg.template("spec.md").read_text(encoding="utf-8")):
         if name not in parts:
@@ -233,35 +122,6 @@ def check_spec(folder: Path, cfg: Config | None = None) -> list[str]:
     if plan:
         found += check_plan(plan, plan_parts, criteria, cfg)
 
-    on_stage_line = {item for item in docs.stage_ids(text) if item in stages}
-    # Repo tooling has no stage item: its spec sits in the tooling folder and says `Stage: —`.
-    # sdd.json `docs.stageless` adds Stage-line patterns of other specs a repo keeps off its
-    # roadmaps, such as bug-fix lists (conventions 6.4).
-    stage_line = re.search(r"^- Stage:(.*)$", text, re.MULTILINE)
-    stage_text = stage_line.group(1) if stage_line else ""
-    stageless = any(re.search(pattern, stage_text) for pattern in cfg.stageless)
-    tooling = (cfg.specs / cfg.tooling_folder).resolve() in folder.resolve().parents or stageless
-    if not on_stage_line and not tooling:
-        found.append("the 'Stage:' line names no stage item")
-    required = set(on_stage_line)
-    for stage in on_stage_line:
-        for item, body in stages.items():
-            if is_self_or_child(item, stage):
-                required |= docs.cited(body) & requirements.keys()
-
-    out_ids = set()
-    for entry in entries(parts.get("Non-goals", "")):
-        before, _, reason = entry.partition("—")
-        ids = docs.cited(before)
-        out_ids |= ids
-        in_scope = [i for i in required if any(is_self_or_child(i, o) or is_self_or_child(o, i) for o in ids)]
-        if in_scope and not reason.strip():
-            found.append(f"Non-goals entry for {', '.join(sorted(ids, key=key_order))} gives no reason")
-
-    mapped = docs.criteria_ids(parts) | out_ids
-    for item in sorted(required, key=key_order):
-        if not covered(item, mapped, known):
-            found.append(f"{item} has neither an acceptance criterion nor a Non-goals entry")
     return found
 
 
@@ -457,56 +317,9 @@ def check_chunks(value: str, body: str) -> list[str]:
     return found
 
 
-def coverage(cfg: Config) -> list[str]:
-    docs = Docs(cfg)
-    requirements = docs.requirements()
-    cites: set[str] = set()
-    not_planned: set[str] = set()
-    for body in docs.stage_items().values():
-        cites |= docs.cited(body)
-    for roadmap in cfg.roadmaps:
-        if roadmap.is_file():
-            for entry in entries(sections(roadmap.read_text(encoding="utf-8")).get("Not planned", "")):
-                not_planned |= docs.cited(entry.partition("—")[0])
-    found = []
-    for item in sorted(requirements, key=key_order):
-        if covered(item, cites, requirements):
-            continue
-        if any(key.startswith(item + ".") for key in requirements):
-            continue
-        label = "not planned" if covered(item, not_planned, requirements) else "NO STAGE"
-        found.append(f"{item} [{label}] {requirements[item].splitlines()[0]}")
-    return found
-
-
-def stage(cfg: Config, name: str) -> list[str] | None:
-    """Top-level items of a stage that no done spec covers; None when the stage has no items."""
-    docs = Docs(cfg)
-    stages = {key: text for key, text in docs.stage_items().items() if key.startswith(name + ".")}
-    if not stages:
-        return None
-    done: set[str] = set()
-    for path in cfg.specs.glob("*/*/spec.md"):
-        letters = cfg.stage_letters
-        if not letters or not re.match(rf"[{re.escape(letters)}]\d.*-", path.parent.name):
-            continue
-        text = path.read_text(encoding="utf-8")
-        if re.search(r"^- Status: done\b", text, re.MULTILINE):
-            done |= docs.criteria_ids(sections(text))
-    top = [key for key in stages if key.count(".") == 1]
-    return [f"{key} {stages[key].splitlines()[0]}" for key in sorted(top, key=key_order) if not covered(key, done, stages)]
-
-
 def main(argv: list[str]) -> int:
     try:
         match argv:
-            case ["--coverage"]:
-                found = coverage(sdd_config.load())
-            case ["--stage", name]:
-                found = stage(sdd_config.load(), name)
-                if found is None:
-                    print(f"no stage items for {name}", file=sys.stderr)
-                    return 2
             case [path] if (Path(path) / "spec.md").is_file() or Path(path).name == "spec.md":
                 folder = Path(path) if Path(path).is_dir() else Path(path).parent
                 found = check_spec(folder)

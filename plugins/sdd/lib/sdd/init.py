@@ -7,7 +7,8 @@ Usage:
                  [--local-templates]       and copy the spec and plan templates to
                                            <specs>/_template/
 
-`apply` writes `.claude/sdd.json`, the overlay (`docs.overlay`), the root `INSIGHTS.md`, the
+`apply` writes `.claude/sdd.json`, the overlay (`docs.overlay`, default
+`.claude/sdd-overlay.md`), the root `INSIGHTS.md`, the
 skills index `.claude/skills/README.md`, and `check.sh` in each project whose `check` is
 `./check.sh` and that has none. It never overwrites a file: it reports the ones it kept. Then
 it prints what each adapter needs and the `CLAUDE.md` and `permissions.deny` snippets, since a
@@ -67,11 +68,6 @@ def parts(folder: Path, adapter: str) -> dict:
     return found
 
 
-def stage_letters(names: list[str]) -> str:
-    letters = "".join(dict.fromkeys(name[0].upper() for name in names if name[:1].isalpha()))
-    return letters if len(letters) == len(names) and letters else "S"
-
-
 def detect(root: Path) -> dict:
     """A proposed sdd.json: the root as one project when it has a stack, else each top-level
     folder that has one; a project's subfolders with another stack become its parts."""
@@ -87,19 +83,13 @@ def detect(root: Path) -> dict:
                 projects[folder.name] = {"adapter": name}
                 if found := parts(folder, name):
                     projects[folder.name]["parts"] = found
-    letters = stage_letters(list(projects))
-    roadmaps = [f"roadmap-{name}.md" for name in projects] if len(projects) > 1 and letters != "S" else ["roadmap.md"]
     return {
         "owner_term": "owner",
         "timezone": "UTC",
         "docs": {
             "root": "docs",
-            "overlay": "docs/README.md",
+            "overlay": sdd_config.OVERLAY.as_posix(),
             "specs": "docs/specs",
-            "numbered": {"REQ": "product.md", "ARCH": "architecture.md", "DEV": "roadmap.md"},
-            "requirements": ["REQ"],
-            "roadmaps": roadmaps,
-            "stage_letters": letters,
             "tooling_folder": "tooling",
         },
         "projects": projects,
@@ -126,62 +116,6 @@ def needs(cfg: sdd_config.Config) -> list[str]:
 
 def rel(path: Path, start: Path) -> str:
     return Path(os.path.relpath(path, start)).as_posix()
-
-
-def layout(cfg: sdd_config.Config) -> str:
-    """The overlay's layout table rows (conventions 1.2), from the config."""
-    docs = cfg.docs_root
-    stage_ids = ", ".join(f"`{letter}0.1`" for letter in cfg.stage_letters) or "—"
-    stages = 'stages, their items and "Done when"'
-    holds = {
-        "ARCH": "Overall structure: projects and module boundaries, contracts, data flow, tech stack, deploy, invariants",
-        "DEV": "Order of work and stage status",
-    }
-    rows: list[tuple[list[str], str, str]] = []
-    order = [*cfg.requirements, *(p for p in cfg.numbered if p not in cfg.requirements)]
-    for prefix in order:
-        path = cfg.numbered[prefix]
-        text = holds.get(prefix, "What the product does and for whom" if prefix in cfg.requirements else "Numbered doc")
-        ids = f"`{prefix}-3.1`"
-        if path in cfg.roadmaps:
-            text, ids = f"{text}; {stages}", f"{ids}, {stage_ids}"
-        rows.append(([rel(path, docs)], text, ids))
-    rows.insert(len(cfg.requirements), (["glossary.md"], "Product and domain terms", "—"))
-    numbered = set(cfg.numbered.values())
-    rows += [([rel(r, docs)], stages[0].upper() + stages[1:], stage_ids) for r in cfg.roadmaps if r not in numbered]
-    specs = rel(cfg.specs, docs)
-    rows += [
-        (
-            [f"{specs}/<project>/main-spec.md"],
-            "How one project is built: concepts, module map, decisions and the building blocks that become its feature specs. Permanent",
-            "`D-1`",
-        ),
-        (
-            [f"{specs}/<project>/<stage-id>-<slug>/spec.md"],
-            "Feature spec for one stage item or a tight group. Permanent",
-            "`AC-1`, `D-1`",
-        ),
-        (
-            [f"{specs}/<project>/<stage-id>-<slug>/plan.md"],
-            "Implementation plan for that spec. Temporary: deleted when the spec is `done`",
-            "—",
-        ),
-        (
-            [f"{specs}/{cfg.tooling_folder}/<slug>/"],
-            "One piece of repo tooling work: a temporary `plan.md`, and a permanent `spec.md` when the owner asks for one",
-            "`AC-1`, `D-1`",
-        ),
-    ]
-    if (cfg.specs / "_template").is_dir():
-        rows.append(([f"{specs}/_template/"], "Local templates for `spec.md` and `plan.md`", "—"))
-    rows.append((["guides/<slug>.md"], "How-to guides, one task each. Result doc", "—"))
-    rows += [
-        ([rel(p.path / "README.md", docs)], f"Running and operating `{p.name}`. Result doc", "—")
-        for p in cfg.projects.values()
-    ]
-    folders = [cfg.root, *(p.path for p in cfg.projects.values() if p.path != cfg.root)]
-    rows.append(([rel(folder / "INSIGHTS.md", docs) for folder in folders], "Engineering findings", "—"))
-    return "\n".join(f"| {', '.join(f'`{path}`' for path in paths)} | {text} | {ids} |" for paths, text, ids in rows)
 
 
 def check_script(cfg: sdd_config.Config, project: sdd_config.Project) -> str:
@@ -215,15 +149,6 @@ def insights(cfg: sdd_config.Config) -> str:
     return text.replace("{{SCOPE}}", "repo-wide" if folders else "repo").replace("{{ROUTING}}", routing)
 
 
-def overlay(cfg: sdd_config.Config) -> str:
-    text = (sdd_config.TEMPLATES / "conventions-overlay.md").read_text(encoding="utf-8")
-    return (
-        text.replace("{{DOCS_ROOT}}", rel(cfg.docs_root, cfg.root))
-        .replace("{{SPECS}}", rel(cfg.specs, cfg.root))
-        .replace("{{LAYOUT}}", layout(cfg))
-    )
-
-
 def snippets(cfg: sdd_config.Config) -> str:
     checks = "; ".join(
         f"`{project.name}`: `{'' if project.path == cfg.root else f'cd {rel(project.path, cfg.root)} && '}{project.check}` (fast), `{project.check_full}` (full)"
@@ -232,7 +157,7 @@ def snippets(cfg: sdd_config.Config) -> str:
     text = (sdd_config.TEMPLATES / "claude-md.md").read_text(encoding="utf-8")
     claude = (
         text.replace("{{OWNER}}", cfg.owner_term)
-        .replace("{{OVERLAY}}", rel(cfg.overlay, cfg.root) if cfg.overlay else "none")
+        .replace("{{OVERLAY}}", rel(cfg.overlay, cfg.root))
         .replace("{{CHECKS}}", checks or "none yet")
     )
     deny = [f"{tool}({path})" for path in cfg.never_stage if path != SECRETS_KEEP for tool in ("Read", "Edit")]
@@ -269,8 +194,7 @@ def apply(root: Path, settings: dict, local_templates: bool = False) -> list[str
             write(
                 cfg.specs / "_template" / name, (sdd_config.TEMPLATES / name).read_text(encoding="utf-8"), report, root
             )
-    if cfg.overlay:
-        write(cfg.overlay, overlay(cfg), report, root)
+    write(cfg.overlay, (sdd_config.TEMPLATES / "conventions-overlay.md").read_text(encoding="utf-8"), report, root)
     write(root / "INSIGHTS.md", insights(cfg), report, root)
     write(
         root / ".claude" / "skills" / "README.md",
@@ -283,10 +207,6 @@ def apply(root: Path, settings: dict, local_templates: bool = False) -> list[str
             write(project.path / "check.sh", check_script(cfg, project), report, root, mode=0o755)
         else:
             report.append(f"skipped {project.name} check script: its check is `{project.check}`")
-    named = {doc: name for name, doc in [*(("roadmap", path) for path in cfg.roadmaps), *cfg.numbered.items()]}
-    for doc, name in named.items():
-        if not doc.exists():
-            report.append(f"missing {rel(doc, root)} ({name}): named in sdd.json, not written yet")
     return report
 
 

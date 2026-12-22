@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 from conftest import BIN
-from sdd import config as sdd_config
 from sdd import init
 from sdd.adapters.node_biome_vitest import NodeBiomeVitest
 from sdd.adapters.python_uv import PythonUv
@@ -51,7 +50,6 @@ def test_detect_python_root_with_web_part(repo):
     assert proposal["projects"] == {
         root.name: {"path": ".", "adapter": "python-uv", "parts": {"web": {"adapter": "node-biome-vitest"}}}
     }
-    assert proposal["docs"]["roadmaps"] == ["roadmap.md"]
 
 
 def test_detect_top_level_projects(repo):
@@ -69,8 +67,12 @@ def test_detect_top_level_projects(repo):
         "cli": {"adapter": "generic"},
         "web": {"adapter": "node-biome-vitest"},
     }
-    assert proposal["docs"]["stage_letters"] == "ACW"
-    assert proposal["docs"]["roadmaps"] == ["roadmap-api.md", "roadmap-cli.md", "roadmap-web.md"]
+    assert proposal["docs"] == {
+        "root": "docs",
+        "overlay": ".claude/sdd-overlay.md",
+        "specs": "docs/specs",
+        "tooling_folder": "tooling",
+    }
 
 
 def test_detect_prints_config_and_needs(repo):
@@ -98,7 +100,7 @@ def test_apply_writes_files_and_keeps_existing(repo):
     assert (root / "INSIGHTS.md").read_text(encoding="utf-8") == "mine\n"
     for path in (
         ".claude/sdd.json",
-        "docs/README.md",
+        ".claude/sdd-overlay.md",
         ".claude/skills/README.md",
         "check.sh",
         "docs/specs/_template/spec.md",
@@ -107,7 +109,7 @@ def test_apply_writes_files_and_keeps_existing(repo):
         assert f"wrote {path}" in result.stdout
     assert json.loads((root / ".claude/sdd.json").read_text(encoding="utf-8")) == settings
     assert os.access(root / "check.sh", os.X_OK)
-    assert "missing docs/product.md (REQ)" in result.stdout
+    assert "missing" not in result.stdout
     assert "Read(**/.env)" in result.stdout and "settings.local.json)" not in result.stdout
     assert "`/sdd:spec-creator`" in result.stdout
 
@@ -125,27 +127,15 @@ def test_apply_rejects_unknown_adapter(repo):
     assert not (root / ".claude" / "sdd.json").exists()
 
 
-def test_overlay_layout_follows_config(repo):
+def test_overlay_holds_only_the_project_slots(repo):
     root = repo()
-    settings = {
-        "docs": {
-            "numbered": {"BIZ": "product.md", "ARCH": "architecture.md", "DEV": "roadmap.md"},
-            "requirements": ["BIZ"],
-            "roadmaps": ["roadmap-api.md"],
-            "stage_letters": "A",
-            "overlay": "docs/README.md",
-        },
-        "projects": {"api": {"adapter": "python-uv"}},
-    }
-    cfg = sdd_config.from_dict(root, settings)
 
-    text = init.overlay(cfg)
+    init.apply(root, {"docs": {"overlay": "notes/sdd.md"}})
 
-    assert "| `product.md` | What the product does and for whom | `BIZ-3.1` |" in text
-    assert '| `roadmap-api.md` | Stages, their items and "Done when" | `A0.1` |' in text
-    assert "| `../api/README.md` |" in text
-    assert "| `../INSIGHTS.md`, `../api/INSIGHTS.md` | Engineering findings | — |" in text
-    assert "{{" not in text
+    text = (root / "notes" / "sdd.md").read_text(encoding="utf-8")
+    slots = [line for line in text.splitlines() if line.startswith("- **")]
+    assert [line.split("(slot ")[1][0] for line in slots] == ["1", "2", "3", "4"]
+    assert "|" not in text and "{{" not in text
 
 
 def test_check_script_meets_the_contract(repo, tmp_path):

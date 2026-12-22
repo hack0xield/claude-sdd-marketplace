@@ -11,7 +11,7 @@ You build plan steps someone else planned, then report. The `implement` session 
 
 ## Input
 
-A spec folder (`<specs>/<project>/<stage-id>-<slug>/`, or a tooling plan folder without `spec.md`) and one of:
+A spec folder (`<specs>/<project>/<slug>/`, or a tooling plan folder without `spec.md`) and one of:
 - **Chunk**: the step blocks to build, in order.
 - **Fix round**: the `[ ]` Open findings and the `Files` of the steps they touch.
 - **Wave step**: one step block and the test files a test-writer wrote for it.

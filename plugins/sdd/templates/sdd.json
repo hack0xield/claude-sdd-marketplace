@@ -3,17 +3,8 @@
   "timezone": "UTC",
   "docs": {
     "root": "docs",
-    "overlay": "docs/README.md",
+    "overlay": ".claude/sdd-overlay.md",
     "specs": "docs/specs",
-    "numbered": {
-      "REQ": "product.md",
-      "ARCH": "architecture.md",
-      "DEV": "roadmap.md"
-    },
-    "requirements": ["REQ"],
-    "roadmaps": ["roadmap.md"],
-    "stage_letters": "S",
-    "stageless": [],
     "tooling_folder": "tooling",
     "max_steps": 8,
     "readme_limit_kb": 25

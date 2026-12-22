@@ -39,6 +39,10 @@ The reasons behind [flow.md](flow.md) and [conventions.md](conventions.md), with
 
 ## Review
 
-- **R-24** One read-only `reviewer` in a fresh context opens the source requirements itself, so a requirement the spec leaves out is still caught. Its Bash means read-only is not fully enforced; accepted.
+- **R-24** One read-only `reviewer` in a fresh context opens the source requirements itself, so a requirement the spec leaves out is still caught. Its Bash means read-only is not fully enforced; accepted. *Replaced by R-27, 2026-12-22: the reviewer judges against the spec alone; the Bash note stands.*
 - **R-25** Two reviewers side by side, spec and code apart: one reviewer covering both was too much for one step, and side by side the round costs the slower one's time, not the sum. From round 2 both get the script's changed-files list, which can't miss a file the session forgot (owner, 2026-12-13).
 - **R-26** The round limit (4) and the fresh session stay rules in text until a script runs the flow.
+
+## Sources
+
+- **R-27** The flow checks against the spec alone and names no requirement doc, roadmap or architecture doc (owner, 2026-12-22). The first repo traced each spec to numbered requirement docs through roadmap stage items, and `sdd-check-spec` checked the mapping, the cited IDs, coverage and stage completion. A second repo had none of those docs, or kept them in other shapes: issues, a brief, one README. Keeping the tracing meant `sdd.json` keys and a doc layout every repo had to copy. So a spec names its sources in free text, `spec-creator` finds them by what `CLAUDE.md` points to, each component finds the invariants the same way, `reviewer` judges the code against the spec, and whether the spec covers its sources is the owner's call when they say *plan it*. A repo that wants tracing keeps it in its own docs and `CLAUDE.md`.

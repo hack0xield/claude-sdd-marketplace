@@ -6,8 +6,8 @@ Skills do the work, two agents judge it. The skill and agent files are the sourc
 
 | # | Step | Done by | Ends with |
 |---|---|---|---|
-| 1 | Spec | skill `sdd:spec-creator`, session A | an interview with the owner, a `draft` `spec.md` in EARS with input provenance, listed in the status roadmap |
-| 2 | Spec check | `sdd-check-spec <spec folder>` (run by `spec-creator`) | every requirement in scope is mapped; criteria in EARS; inputs tagged |
+| 1 | Spec | skill `sdd:spec-creator`, session A | an interview with the owner, a `draft` `spec.md` in EARS with input provenance, its sources named |
+| 2 | Spec check | `sdd-check-spec <spec folder>` (run by `spec-creator`) | sections and status right; criteria in EARS; inputs tagged |
 | — | Spec commit | owner says commit; the main session commits the spec on `docs/<folder>-spec` (`spec-creator` step 10) | the spec is committed; `implementation-planner` refuses an uncommitted one |
 | — | Gate 0 | owner says plan it | the spec and its **[P]** items are accepted |
 | 3 | Plan | skill `sdd:implementation-planner`, session A or another | a requirements review and the owner's answers, the workflow (`single-agent`, or `multi-agent` when the owner accepts parallel steps), the `Chunks:` line, `plan.md`, an `approved` spec; `sdd-check-spec` passes |
@@ -15,23 +15,22 @@ Skills do the work, two agents judge it. The skill and agent files are the sourc
 | 4 | Implement | skill `sdd:implement`, new session B; each chunk of steps in a fresh `sdd:implementer` agent on Sonnet, or on Opus for chunks the plan marks `opus`, every fix round and an escalation on fixed triggers (conventions 8.11). Each reads only the spec items its steps cite (8.12), rules where they leave a choice instead of asking (7.13), and adds the 5.4 note to a `done` spec item it makes untrue | every plan step `[x]`; rulings and notes reported |
 | 5 | Checks | `sdd-verify-plan <spec folder>` (run by `implement`): the project's full check, then the plan's other commands, once each; a command the full check already covers is only proved to select tests (conventions 9.3); a passing run is stored and reused while the tree and the commands stay the same | all pass |
 | 6 | Review | agents `sdd:reviewer` (spec alignment, runs `sdd-verify-plan`) and `sdd:code-reviewer` (code), started side by side in fresh contexts by `implement`; from round 2 both get the `sdd-verify-plan --changed` list (conventions 8.6) | nothing blocks; at most 4 rounds |
-| 7 | `architecture.md` changes, result docs, `INSIGHTS.md`, plan deleted, spec `done` | `implement`, session B or a new one | the report |
+| 7 | Doc changes the spec's decisions call for, result docs, `INSIGHTS.md`, plan deleted, spec `done` | `implement`, session B or a new one | the report |
 | — | Gate 2 | owner commits and merges (`/sdd:commit-main`) | rejected findings (`[-]`) seen |
-| 8 | Stage end (below) | owner and main session, after a stage's last spec | stage `done` |
 
 - A code problem goes back to step 4. A spec problem (what review marks kind `spec`, conventions 7.13; another mechanism or a ruling with every cited criterion met is a deviation, not one), or a fourth round that still blocks, goes to the owner as numbered change items with **[P]** wording; the owner's reply approves the change and its commit. The same session starts `sdd:spec-editor` in the foreground, which changes the spec by `spec-creator` without an interview, updates the plan (an `[x]` step the change makes wrong becomes an `R0` open finding), commits the spec and reports; the session tells the owner the commit and any new **[P]**, then step 4 continues. A change found while planning takes the same path, and the planner keeps the plan.
 - Progress is on disk: step markers and Open findings in `plan.md`, changes in the working tree. A new session can continue after any step.
-- **Stage end**: `sdd-check-spec --stage <id>` lists nothing, or the owner has accepted what it lists. The owner deploys; the main session checks the stage's "Done when" where the overlay says (conventions 4.1), cleans up `INSIGHTS.md` with `engineering-insights`, and sets the stage to `done` in the status roadmap.
-- **Reopen**: when a `done` spec turns out broken, the main session sets it back to `in progress`, writes a new `plan.md` with the problem in its Open findings (conventions 8.8), sets the stage back to `in progress` if it was `done`, and the flow goes to step 4. The 4-round count starts again.
+- **After the merge**: a deploy, a release or a milestone is the repo's own, as its `CLAUDE.md` says. At the end of a larger piece of work, clean up `INSIGHTS.md` with `engineering-insights`.
+- **Reopen**: when a `done` spec turns out broken, the main session sets it back to `in progress`, writes a new `plan.md` with the problem in its Open findings (conventions 8.8), and the flow goes to step 4. The 4-round count starts again.
 - **Measure**: after a run, `sdd:session-review` in a fresh session reports its time, tokens and cost per agent and proposes tooling changes.
 
 ## Who writes what
 
 | Part | Type | Writes |
 |---|---|---|
-| `spec-creator` | skill | `spec.md`, the spec's entry in the status roadmap |
+| `spec-creator` | skill | `spec.md`, and the files the repo's `CLAUDE.md` says a new spec updates |
 | `implementation-planner` | skill | `plan.md`, the spec's `Status:` (`approved`); never the spec's content |
-| `implement` | skill | code, tests, the spec's status, 5.4 notes in `done` specs, the plan's markers and Open findings, the stage's status, `architecture.md` changes the spec decided, result docs, `INSIGHTS.md`; deletes the plan. Its `implementer` agents write only their steps' files and 5.4 notes (conventions 8.11) |
+| `implement` | skill | code, tests, the spec's status, 5.4 notes in `done` specs, the plan's markers and Open findings, the doc changes the spec's decisions call for (conventions 5.3), result docs, `INSIGHTS.md`; deletes the plan. Its `implementer` agents write only their steps' files and 5.4 notes (conventions 8.11) |
 | `engineering-insights` | skill | `INSIGHTS.md` entries; promotions only after the owner approves |
 | `session-review` | skill, fresh session after a run | a report in `<tooling folder>/review-<spec>/` and a row in the repo's `baselines.md`; proposals only |
 | `init` | skill, once per repo | `.claude/sdd.json`, the overlay, root `INSIGHTS.md`, the skills index, a check script per project when none exists |

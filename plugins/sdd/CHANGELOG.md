@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Breaking: the flow no longer depends on a requirement doc, a roadmap or an architecture doc. The spec is the only standard it checks against (RATIONALE R-27).
+
+- `sdd-check-spec` checks a spec's form and state only: no `Stage:` line check, no requirement mapping, no cited-ID check; `--coverage` and `--stage` are gone.
+- `sdd.json`: `docs.numbered`, `docs.requirements`, `docs.roadmaps`, `docs.stage_letters` and `docs.stageless` are dropped; a file that still has them loads with a one-line warning. `docs.overlay` defaults to `.claude/sdd-overlay.md`.
+- The overlay holds only the four project slots (conventions 1.3): contract, input cost, the interview column, EARS examples. No layout table.
+- Spec template: `Sources:` replaces `Stage:`; `(covers …)` is optional free text. Spec folders are `<specs>/<project>/<slug>/`.
+- Skills and agents find requirement sources, invariants and boundaries through the root and project `CLAUDE.md`; `implement` keeps no stage status and decides which doc a structural decision changes; `reviewer` judges against the spec, without a requirements table.
+- `/sdd:init` asks no doc-layout questions and reports no missing docs.
+
 ## 0.1.0 (2026-12-22)
 
 - Marketplace and plugin manifests; MIT license; install over HTTPS from the public repo.

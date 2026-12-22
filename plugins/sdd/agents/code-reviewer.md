@@ -26,7 +26,7 @@ From round 2 the caller may add a changed-files list (the output of `sdd-verify-
 
 1. **Correctness**: look for inputs or states that give a wrong result: boundaries, empty data, time zones, error paths, safety checks. Run a single test when it settles a scenario.
 2. **Regressions**: for each changed function, class, signature or default, find its callers and the tests of the changed code, and check they still hold.
-3. **Rules**: list the rules that apply to the changed files (`CLAUDE.md` at the root and in the project, the invariants and boundaries in `architecture.md`, the project-rule skills that the skills index `.claude/skills/README.md` lists for that code), and run the import-boundary check if the project configures one. Before you report a break, look for an exception the rule allows.
+3. **Rules**: list the rules that apply to the changed files (`CLAUDE.md` at the root and in the project, the invariants and boundaries in the docs those `CLAUDE.md` files point to, the project-rule skills that the skills index `.claude/skills/README.md` lists for that code), and run the import-boundary check if the project configures one. Before you report a break, look for an exception the rule allows.
 4. **Tests**: a test of changed code that only runs it, without asserting a result, doesn't count; name the behaviour left untested, as `test gap`.
 
 ## Report

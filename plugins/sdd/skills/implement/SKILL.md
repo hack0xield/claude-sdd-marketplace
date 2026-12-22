@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Carries out one feature spec (docs/specs/<project>/<stage-id>-<slug>/) of the sdd flow by working through its plan.md, from code and tests through checks, review, fixes, result docs and INSIGHTS.md, then deletes the plan, or continues one that is in progress. Use when the owner says to implement, continue or fix a spec. Runs in a session that did not write the spec. It never plans, commits, merges, pushes or deploys beyond a local target.
+description: Carries out one feature spec (docs/specs/<project>/<slug>/) of the sdd flow by working through its plan.md, from code and tests through checks, review, fixes, result docs and INSIGHTS.md, then deletes the plan, or continues one that is in progress. Use when the owner says to implement, continue or fix a spec. Runs in a session that did not write the spec. It never plans, commits, merges, pushes or deploys beyond a local target.
 argument-hint: <spec folder>
 ---
 
@@ -8,13 +8,13 @@ argument-hint: <spec folder>
 
 Spec folder: `$ARGUMENTS`, with `spec.md` (what and why) and `plan.md` (how, temporary). The owner starting this skill accepts the spec, the plan and their **[P]** items. Of `spec.md` this session reads only the `Status:` line, the items cited by the plan's Constraints, by the steps it builds itself, by a step whose notes or rulings it checks, by a review finding or by a test an implementer disputes, and the Decisions at Finish; never the whole spec (conventions 8.12).
 
-- Rules: `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md` (cited as `conventions <n.n>`), only the items cited here or by the plan; the repo's overlay (`docs.overlay` in `.claude/sdd.json`) fills its project slots. Reasons: `${CLAUDE_PLUGIN_ROOT}/docs/RATIONALE.md` (`RATIONALE R-n`).
+- Rules: `${CLAUDE_PLUGIN_ROOT}/docs/conventions.md` (cited as `conventions <n.n>`), only the items cited here or by the plan; the repo's overlay (`docs.overlay` in `.claude/sdd.json`, default `.claude/sdd-overlay.md`, if it exists) fills its project slots. Reasons: `${CLAUDE_PLUGIN_ROOT}/docs/RATIONALE.md` (`RATIONALE R-n`).
 - The plan's `Project:` names the project in `sdd.json` `projects`: its folder, its **check** and **full check** (`check`, `check_full`; default `./check.sh` and `./check.sh --full`) and its adapter. Run them from the project's folder. The **owner** approves; address them by `owner_term`.
 
 ## Limits
 
 1. If this session wrote the spec or its plan, stop and ask for a new session.
-2. In `spec.md`, change only the `Status:` line. In a `done` spec, only add the conventions 5.4 note to an item this work makes untrue, with its `- Changed later:` header line, without asking the owner. In `plan.md`, change only the markers (`[ ]` to do, `[x]` check passed, `[!]` blocked, `[-]` finding rejected), Open findings, and a `- Rulings:` line under a step (conventions 7.13). In the status roadmap, only the stage's status. In `architecture.md`, only what the spec's decisions call for (Finish).
+2. In `spec.md`, change only the `Status:` line. In a `done` spec, only add the conventions 5.4 note to an item this work makes untrue, with its `- Changed later:` header line, without asking the owner. In `plan.md`, change only the markers (`[ ]` to do, `[x]` check passed, `[!]` blocked, `[-]` finding rejected), Open findings, and a `- Rulings:` line under a step (conventions 7.13). Outside these, only the doc changes the spec's decisions call for (Finish 1), and the bookkeeping the repo's `CLAUDE.md` asks for when a spec's status changes.
 3. No new dependency, contract change (conventions 7.12) or decision change that neither the plan nor its cited items name: take it to the owner (Steps 5). Internal names, module placement and mechanisms are free, except the names, signatures and shapes a step's `Do:` fixes for a later step or a test-writer (7.13).
 4. Deploy only to a local target. Git writes: only creating the plan's branch.
 5. Never weaken, skip or delete a test to make a check pass.
@@ -25,7 +25,7 @@ Spec folder: `$ARGUMENTS`, with `spec.md` (what and why) and `plan.md` (how, tem
 ## Start
 
 - `draft`: stop. The spec has no plan yet; the owner runs `implementation-planner`.
-- `approved`: `sdd-check-spec <folder>` must pass; otherwise stop and report. `git status --porcelain -uall` may show only the spec folder and the status roadmap, the latter changed only in the spec's stage row; otherwise stop and list the rest. Create the plan's `Branch:` if it doesn't exist, and switch to it. Set the spec to `in progress`, and its stage too if it isn't yet.
+- `approved`: `sdd-check-spec <folder>` must pass; otherwise stop and report. `git status --porcelain -uall` may show only the spec folder; otherwise stop and list the rest. Create the plan's `Branch:` if it doesn't exist, and switch to it. Set the spec to `in progress`.
 - `in progress`: check that the current branch is the plan's `Branch:`. Mark `[x]` each `[!]` open finding whose owner answer is now in the spec or the plan (Steps 5). Fix each `[ ]` open finding first, as Review 3 says. Then continue from the first step not marked `[x]`. If all are `[x]`, go to Checks.
 - `done`: stop. The owner reopens it (conventions 8.8).
 
@@ -90,7 +90,7 @@ Run `sdd-verify-plan <folder>` once, in the background. It runs the project's fu
 
 When nothing blocks:
 
-1. Read the spec's Decisions, and only those, and apply the `architecture.md` changes they call for, citing them (`<folder> D-n`) (conventions 5.3).
+1. Read the spec's Decisions, and only those, and decide whether they call for a change to the doc of the repo's overall structure: the one the root or project `CLAUDE.md` points to for boundaries, contracts and invariants. Decide even where `CLAUDE.md` names no such doc: then pick the doc a future session reads for it (a project `CLAUDE.md`, a README), or none. Make the change, citing the decision (`<folder> D-n`) (conventions 5.3).
 2. Update the result docs (conventions 3.5). Document only what the code does now. In the project README add only new commands, env vars, services, ports and ops steps, plus the spec's row in its Specs table, named in a few words (a fix spec gets no row: its 5.4 notes reach the specs it changes); never restate criteria, outputs, error texts or endpoints. Draw diagrams in Mermaid with the real names. Then pick the final check from `sdd-verify-plan --changed <folder>`, which lists the files changed since the last passing run, the reviewer's included:
    - only test files: the project's check and `sdd-test <changed test files>`, which must run their slow tests too;
    - anything else that isn't docs, test helpers and test data included, or exit 2 (no comparable stored run): `sdd-verify-plan` in full;
@@ -98,4 +98,4 @@ When nothing blocks:
    Why: a test-file change can break only its own tests and the lint, while a small code change can break an end-to-end test in a file nobody touched (RATIONALE R-22).
 3. Load `engineering-insights` and record confirmed findings: your own and the reviewers' "Insights for the main session".
 4. Delete `plan.md` with `rm`, never `git rm` (the owner's commit records the deletion; a git write waits on an approval), set the spec to `done`, and run `sdd-check-spec` on the folder.
-5. Report: steps and criteria with command evidence, which final check step 2 ran, changed files, rejected findings with reasons, rulings and deviations, 5.4 notes added to `done` specs, escalations (chunk, trigger), suggested promotions or decisions. Merging is the owner's (`/sdd:commit-main`).
+5. Report: steps and criteria with command evidence, which final check step 2 ran, changed files, rejected findings with reasons, rulings and deviations, doc changes for decisions (step 1) or why none, 5.4 notes added to `done` specs, escalations (chunk, trigger), suggested promotions or decisions. Merging is the owner's (`/sdd:commit-main`).

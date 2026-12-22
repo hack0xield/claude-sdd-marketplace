@@ -9,7 +9,7 @@ from conftest import BIN, git
 SPEC = """# Spec: S2-export
 
 - Status: {status}
-- Stage: `S2.1`
+- Sources: the export issue
 
 ## 1. Problem and motivation
 
@@ -66,10 +66,6 @@ LAYOUT = {
     "docs": {
         "root": "design",
         "specs": "design/features",
-        "numbered": {"REQ": "requirements.md"},
-        "requirements": ["REQ"],
-        "roadmaps": ["plan.md"],
-        "stage_letters": "S",
         "tooling_folder": "infra",
     },
     "projects": {
@@ -92,8 +88,6 @@ def run(cwd: Path, command: str, *args: str) -> subprocess.CompletedProcess:
 def layout_repo(repo, status: str = "approved", non_goals: str = "") -> Path:
     root = repo(LAYOUT)
     (root / "design" / "features" / "tool" / "S2-export").mkdir(parents=True)
-    (root / "design" / "requirements.md").write_text("# Req\n\n- **1.1** Export rows\n- **1.2** Import rows\n")
-    (root / "design" / "plan.md").write_text("# Plan\n\n- **S2.1** Export (REQ-1.1)\n- **S2.2** Import (REQ-1.2)\n")
     folder = root / "design" / "features" / "tool" / "S2-export"
     (folder / "spec.md").write_text(SPEC.format(status=status, non_goals=non_goals))
     (folder / "plan.md").write_text(PLAN.format(check="echo step", verification="echo verified"))
@@ -111,26 +105,24 @@ def test_a_spec_in_the_second_layout_passes(repo) -> None:
     assert (result.returncode, result.stdout.strip()) == (0, "OK"), result.stdout + result.stderr
 
 
-def test_ids_and_stage_items_come_from_sdd_json(repo) -> None:
+def test_the_tracing_options_are_gone(repo) -> None:
     root = layout_repo(repo)
-    folder = root / "design" / "features" / "tool" / "S2-export"
-    spec = folder / "spec.md"
-    spec.write_text(spec.read_text().replace("(covers S2.1, REQ-1.1)", "(covers S2.1, REQ-9.9, BTS-1.1)"))
-    result = run(root, "sdd-check-spec", str(folder))
-    assert result.returncode == 1
-    assert "cited ID REQ-9.9 does not exist or was removed" in result.stdout
-    assert "REQ-1.1 has neither an acceptance criterion nor a Non-goals entry" in result.stdout
-    assert "BTS" not in result.stdout  # another repo's prefix is no ID here
+    for args in (["--coverage"], ["--stage", "S2"]):
+        result = run(root, "sdd-check-spec", *args)
+        assert result.returncode == 2, args
+        assert "sdd-check-spec <spec folder>" in result.stderr
 
 
-def test_coverage_and_stage_read_the_configured_docs(repo) -> None:
-    root = layout_repo(repo, status="done")
-    (root / "design" / "features" / "tool" / "S2-export" / "plan.md").unlink()
-    coverage = run(root, "sdd-check-spec", "--coverage")
-    assert (coverage.returncode, coverage.stdout.strip()) == (0, "OK")
-    stage = run(root, "sdd-check-spec", "--stage", "S2")
-    assert stage.returncode == 1
-    assert stage.stdout.strip() == "S2.2 Import (REQ-1.2)"
+def test_an_sdd_json_with_the_dropped_doc_keys_loads_with_a_warning(repo) -> None:
+    old = {**LAYOUT, "docs": {**LAYOUT["docs"], "numbered": {"REQ": "r.md"}, "requirements": ["X"], "stage_letters": "S"}}
+    root = layout_repo(repo)
+    (root / ".claude" / "sdd.json").write_text(json.dumps(old))
+    result = run(root, "sdd-check-spec", "design/features/tool/S2-export")
+    assert (result.returncode, result.stdout.strip()) == (0, "OK"), result.stdout + result.stderr
+    assert result.stderr.strip() == (
+        "sdd: .claude/sdd.json has docs.numbered, docs.requirements, docs.stage_letters, "
+        "which sdd no longer reads; remove them"
+    )
 
 
 def test_a_step_check_running_the_projects_check_command_is_refused(repo) -> None:
@@ -173,7 +165,9 @@ def test_a_repo_without_sdd_json_uses_defaults(repo) -> None:
 def test_a_broken_sdd_json_exits_2(repo) -> None:
     root = repo(None)
     (root / ".claude").mkdir()
-    (root / ".claude" / "sdd.json").write_text(json.dumps({"docs": {"requirements": ["X"]}}))
-    result = run(root, "sdd-check-spec", "--coverage")
+    (root / ".claude" / "sdd.json").write_text("{not json")
+    (root / "s").mkdir()
+    (root / "s" / "spec.md").write_text("# x\n")
+    result = run(root, "sdd-check-spec", "s")
     assert result.returncode == 2
-    assert "docs.requirements names X" in result.stderr
+    assert "sdd.json" in result.stderr
