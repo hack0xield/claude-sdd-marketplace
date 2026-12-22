@@ -14,6 +14,7 @@ The repo is public and MIT-licensed ([LICENSE](LICENSE)); installing needs no Gi
    ```
 2. Commit the `.claude/settings.json` these write (`extraKnownMarketplaces` and `enabledPlugins`).
 3. Every other clone runs the `install` line once: a plugin enabled only in project settings is not fetched.
+4. In a new Claude Code session, run `/sdd:init` once: it writes `.claude/sdd.json` and the repo's sdd files, and gives the `CLAUDE.md` and permissions snippets to add.
 
 Set `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1` to keep the last checkout when GitHub can't be reached.
 

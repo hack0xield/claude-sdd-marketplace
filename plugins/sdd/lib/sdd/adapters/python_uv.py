@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from sdd.adapters import Adapter, Covered, split
+from sdd.adapters import Adapter, Covered, Stage, split
 
 COVERED_FLAGS = {"-q", "-x"}
 STAGES = ("pytest", "pytest-slow")
@@ -24,9 +24,19 @@ def stage_ok(output: str, stage: str) -> bool:
 class PythonUv(Adapter):
     name = "python-uv"
     extensions = (".py", ".pyi")
+    needs = "uv with a uv.lock, and ruff and pytest as dev dependencies (`uv add --dev ruff pytest`); tests marked `slow` run in the full check only"
 
     def detect(self, folder: Path) -> bool:
         return (folder / "pyproject.toml").is_file()
+
+    def check_stages(self, folder: Path) -> list[Stage]:
+        return [
+            Stage("fast", "ruff-check", "uv run --locked ruff check ."),
+            Stage("fast", "ruff-format", "uv run --locked ruff format --check ."),
+            Stage("fast", "pytest", 'uv run --locked pytest -q -m "not slow"'),
+            # Exit 5: no test is marked slow.
+            Stage("full", "pytest-slow", "uv run --locked pytest -q -m slow || [ $? -eq 5 ]"),
+        ]
 
     def lint(self, files: list[str], check_only: bool = False) -> list[list[str] | str]:
         if check_only:

@@ -1,0 +1,45 @@
+{
+  "owner_term": "owner",
+  "timezone": "UTC",
+  "docs": {
+    "root": "docs",
+    "overlay": "docs/README.md",
+    "specs": "docs/specs",
+    "numbered": {
+      "REQ": "product.md",
+      "ARCH": "architecture.md",
+      "DEV": "roadmap.md"
+    },
+    "requirements": ["REQ"],
+    "roadmaps": ["roadmap.md"],
+    "stage_letters": "S",
+    "stageless": [],
+    "tooling_folder": "tooling",
+    "max_steps": 8,
+    "readme_limit_kb": 25
+  },
+  "projects": {
+    "app": {
+      "path": "app",
+      "adapter": "python-uv",
+      "check": "./check.sh",
+      "check_full": "./check.sh --full",
+      "parts": {
+        "web": {"path": "web", "adapter": "node-biome-vitest"}
+      }
+    },
+    "tool": {
+      "adapter": "generic",
+      "lint": "golangci-lint run --fix {files}",
+      "lint_check": "golangci-lint run {files}",
+      "test": "go test {selection}",
+      "extensions": [".go"]
+    }
+  },
+  "git": {
+    "guard": true,
+    "branch_prefix": "feature/",
+    "exempt_agents": ["sdd:spec-editor"],
+    "never_stage": ["**/.env", ".claude/settings.local.json"]
+  }
+}

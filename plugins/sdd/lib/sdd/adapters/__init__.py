@@ -25,9 +25,21 @@ class Covered:
     prefix: str = ""
 
 
+@dataclass
+class Stage:
+    """One stage of a new project's check script (`sdd-init`): its tier (`fast`, or `full`
+    only), the name it prints as `ok <name>`, and the bash command, run in its folder."""
+
+    tier: str
+    name: str
+    command: str
+
+
 class Adapter:
     name = "base"
     extensions: tuple[str, ...] = ()
+    needs = ""
+    """What the project must have for the adapter's commands to work, told by `sdd-init`."""
 
     def __init__(self, settings: dict | None = None) -> None:
         self.settings = settings or {}
@@ -35,6 +47,11 @@ class Adapter:
     def detect(self, folder: Path) -> bool:
         """True when the folder's files show this stack (`/sdd:init`)."""
         return False
+
+    def check_stages(self, folder: Path) -> list[Stage]:
+        """The stages `sdd-init` writes into a new check script, keeping the names `covered`
+        looks for."""
+        return []
 
     def handles(self, path: Path) -> bool:
         """True when `lint` lints this file."""

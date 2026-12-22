@@ -9,14 +9,14 @@ A harness for building software from specs with Claude Code. The owner approves 
 
 Components:
 
-- Skills: `/sdd:spec-creator`, `/sdd:implementation-planner`, `/sdd:implement`, `/sdd:engineering-insights`, `/sdd:session-review`.
+- Skills: `/sdd:init` (once per repo), `/sdd:spec-creator`, `/sdd:implementation-planner`, `/sdd:implement`, `/sdd:engineering-insights`, `/sdd:session-review`.
 - Agents: `sdd:implementer`, `sdd:reviewer`, `sdd:code-reviewer`, `sdd:spec-editor`.
 - Command: `/sdd:commit-main` (the owner only).
 - Hook: `sdd-git-guard` asks before any git write.
-- Commands on PATH: `sdd-check-spec`, `sdd-verify-plan`, `sdd-lint`, `sdd-test`, `sdd-ac-citations`, `sdd-session-metrics`.
+- Commands on PATH: `sdd-check-spec`, `sdd-verify-plan`, `sdd-lint`, `sdd-test`, `sdd-ac-citations`, `sdd-session-metrics`, `sdd-init`.
 - Docs: [conventions](docs/conventions.md) (the rules), [flow](docs/flow.md) (who does what), [rationale](docs/RATIONALE.md) (why).
 
-Each repo keeps `.claude/sdd.json` (conventions 9.1) and an overlay page with its project specifics (conventions 1.3). Status: 0.1.0 in progress; `/sdd:init` comes next.
+Each repo keeps `.claude/sdd.json` (conventions 9.1) and an overlay page with its project specifics (conventions 1.3). `/sdd:init` writes both, the root `INSIGHTS.md`, the skills index and a check script per project, and gives the `CLAUDE.md` section and `permissions.deny` rules to add, since a plugin can't ship them. Status: 0.1.0, unreleased.
 
 ## Requirements
 

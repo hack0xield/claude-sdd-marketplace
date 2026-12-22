@@ -16,7 +16,7 @@ import re
 import shlex
 from pathlib import Path
 
-from sdd.adapters import Adapter, Covered, split
+from sdd.adapters import Adapter, Covered, Stage, split
 
 E2E_STAGE = "e2e"
 E2E_PATH = re.compile(r"e2e/[\w./-]+\.spec\.ts(?::\d+)?")
@@ -28,18 +28,22 @@ class NodeBiomeVitest(Adapter):
     name = "node-biome-vitest"
     extensions = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".jsonc", ".css")
 
+    needs = (
+        "Biome and Vitest as dev dependencies, and a `test` script that runs `vitest run`; "
+        "with Playwright, `build` and `e2e` scripts for the full check"
+    )
+
     def detect(self, folder: Path) -> bool:
-        package = folder / "package.json"
-        if not package.is_file():
-            return False
         if (folder / "biome.json").is_file() or (folder / "biome.jsonc").is_file():
-            return True
-        try:
-            data = json.loads(package.read_text(encoding="utf-8"))
-        except ValueError:
-            return False
-        deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
+            return (folder / "package.json").is_file()
+        deps = dependencies(folder)
         return "@biomejs/biome" in deps or "vitest" in deps
+
+    def check_stages(self, folder: Path) -> list[Stage]:
+        stages = [Stage("fast", "biome", "npx biome check ."), Stage("fast", "vitest", "npm run --silent test")]
+        if "@playwright/test" in dependencies(folder):
+            stages.append(Stage("full", self.settings.get("e2e_stage", E2E_STAGE), "npm run --silent build && npm run --silent e2e"))
+        return stages
 
     def lint(self, files: list[str], check_only: bool = False) -> list[list[str] | str]:
         return [["npx", "biome", "check", *([] if check_only else ["--write"]), *files]]
@@ -62,6 +66,15 @@ class NodeBiomeVitest(Adapter):
         if summaries and not any(re.search(r"\d+ (passed|failed)", s) for s in summaries):
             return "no test title matched -t (Vitest exits 0 then)"
         return None
+
+
+def dependencies(folder: Path) -> dict:
+    """The dependencies and dev dependencies in the folder's package.json; empty without one."""
+    try:
+        data = json.loads((folder / "package.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {**data.get("dependencies", {}), **data.get("devDependencies", {})}
 
 
 def e2e_listed(command: str) -> str | None:

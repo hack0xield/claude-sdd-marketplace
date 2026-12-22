@@ -12,6 +12,7 @@ COMMANDS = {
     "session-metrics": "sdd.session_metrics",
     "lint": "sdd.lint",
     "test": "sdd.run_tests",
+    "init": "sdd.init",
 }
 
 
