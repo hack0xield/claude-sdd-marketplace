@@ -1,4 +1,4 @@
-"""PreToolUse hook for Bash: ask the owner before any git write (conventions, git writes).
+"""PreToolUse hook for Bash: ask the owner before any git write (conventions 9.5).
 
 Reads the hook's JSON on stdin. Prints the `ask` decision for a git write, or nothing.
 One exception (the `spec-editor` agent): an agent `git.exempt_agents` in `.claude/sdd.json`

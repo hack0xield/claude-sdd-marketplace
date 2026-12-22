@@ -7,7 +7,16 @@ A harness for building software from specs with Claude Code. The owner approves 
 - `implement` runs the plan with `implementer` subagents, then `reviewer` and `code-reviewer` rounds, and deletes the plan when the spec is done.
 - `sdd-check-spec` and `sdd-verify-plan` check specs, plans and the project's checks; stack adapters pick the lint and test commands per project.
 
-Status: under construction. Components land in 0.1.0.
+Components:
+
+- Skills: `/sdd:spec-creator`, `/sdd:implementation-planner`, `/sdd:implement`, `/sdd:engineering-insights`, `/sdd:session-review`.
+- Agents: `sdd:implementer`, `sdd:reviewer`, `sdd:code-reviewer`, `sdd:spec-editor`.
+- Command: `/sdd:commit-main` (the owner only).
+- Hook: `sdd-git-guard` asks before any git write.
+- Commands on PATH: `sdd-check-spec`, `sdd-verify-plan`, `sdd-lint`, `sdd-test`, `sdd-ac-citations`, `sdd-session-metrics`.
+- Docs: [conventions](docs/conventions.md) (the rules), [flow](docs/flow.md) (who does what), [rationale](docs/RATIONALE.md) (why).
+
+Each repo keeps `.claude/sdd.json` (conventions 9.1) and an overlay page with its project specifics (conventions 1.3). Status: 0.1.0 in progress; `/sdd:init` comes next.
 
 ## Requirements
 

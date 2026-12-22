@@ -42,7 +42,7 @@ class Docs:
         self.item = re.compile(rf"^\s*- \*\*({NUMBER}|{self.stage})\*\* ?(.*)$")
 
     def cited(self, text: str) -> set[str]:
-        """IDs in text, with ranges such as BTS-1.18–1.20 expanded."""
+        """IDs in text, with ranges such as REQ-1.18–1.20 expanded."""
         found = set()
         for start, end in self.citation.findall(text):
             found.add(start)
