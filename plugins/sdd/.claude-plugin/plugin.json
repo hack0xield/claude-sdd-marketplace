@@ -6,5 +6,6 @@
     "name": "hack0xield"
   },
   "repository": "https://github.com/hack0xield/claude-sdd-marketplace",
+  "license": "MIT",
   "keywords": ["spec-driven-development", "sdd", "specs", "planning", "review", "workflow"]
 }
