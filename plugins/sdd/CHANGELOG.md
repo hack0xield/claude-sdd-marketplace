@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-22)
 
 Breaking: the flow no longer depends on a requirement doc, a roadmap or an architecture doc. The spec is the only standard it checks against (RATIONALE R-27).
 
