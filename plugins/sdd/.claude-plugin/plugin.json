@@ -1,0 +1,10 @@
+{
+  "name": "sdd",
+  "version": "0.1.0",
+  "description": "Spec-Driven Development flow: spec-creator, implementation-planner and implement skills, implementer and reviewer agents, spec and plan checks, stack adapters.",
+  "author": {
+    "name": "hack0xield"
+  },
+  "repository": "https://github.com/hack0xield/claude-sdd-marketplace",
+  "keywords": ["spec-driven-development", "sdd", "specs", "planning", "review", "workflow"]
+}

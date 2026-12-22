@@ -1,0 +1,32 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # The plugin's scripts must run on stdlib Python 3.10 (plugins/sdd/README.md).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate marketplace
+        run: claude plugin validate --strict .
+      - name: Validate plugin
+        run: claude plugin validate --strict plugins/sdd
+      - name: Test plugin scripts
+        run: |
+          if [ -d plugins/sdd/tests ]; then
+            pip install pytest
+            pytest -q plugins/sdd/tests
+          else
+            echo "no plugin tests yet"
+          fi

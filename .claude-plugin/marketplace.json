@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "claude-sdd",
+  "description": "Spec-Driven Development harness for Claude Code: spec, plan, implement and review flow with checks.",
+  "owner": {
+    "name": "hack0xield"
+  },
+  "metadata": {
+    "pluginRoot": "./plugins"
+  },
+  "plugins": [
+    {
+      "name": "sdd",
+      "source": "./plugins/sdd",
+      "description": "Spec-Driven Development flow: spec-creator, implementation-planner and implement skills, implementer and reviewer agents, spec and plan checks, stack adapters."
+    }
+  ]
+}
