@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-22)
 
 - Marketplace and plugin manifests; MIT license; install over HTTPS from the public repo.
 - Scripts in `lib/sdd/`, run as `bin/` commands: `sdd-check-spec`, `sdd-verify-plan`, `sdd-ac-citations`, `sdd-session-metrics`, `sdd-lint`, `sdd-test`, and the `sdd-git-guard` PreToolUse hook (`hooks/hooks.json`).
