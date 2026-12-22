@@ -1,0 +1,11 @@
+{
+  "name": "ops",
+  "version": "0.0.0",
+  "description": "Deploy and run rules Claude applies on its own: Docker Compose on your own hosts over SSH, with health gates, restarts, backups, rollback and server bootstrap.",
+  "author": {
+    "name": "hack0xield"
+  },
+  "repository": "https://github.com/hack0xield/claude-sdd-marketplace",
+  "license": "MIT",
+  "keywords": ["ops", "deploy", "docker", "docker-compose", "self-hosting", "backups"]
+}

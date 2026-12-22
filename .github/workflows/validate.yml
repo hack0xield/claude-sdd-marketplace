@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      # The plugin's scripts must run on stdlib Python 3.10 (plugins/sdd/README.md).
+      # Plugin scripts must run on stdlib Python 3.10 (plugins/sdd/README.md).
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
@@ -20,16 +20,17 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Validate marketplace
         run: claude plugin validate --strict .
-      - name: Validate plugin
-        run: claude plugin validate --strict plugins/sdd
+      - name: Validate plugins
+        run: |
+          for plugin in plugins/*/; do
+            claude plugin validate --strict "$plugin"
+          done
       - name: Test plugin scripts
         run: |
-          if [ -d plugins/sdd/tests ]; then
-            pip install pytest
-            pytest -q plugins/sdd/tests
-          else
-            echo "no plugin tests yet"
-          fi
+          pip install pytest
+          for tests in plugins/*/tests; do
+            if [ -d "$tests" ]; then pytest -q "$tests"; fi
+          done
       - name: Test release script
         run: |
           pip install pytest

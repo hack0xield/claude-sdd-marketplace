@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "claude-sdd",
-  "description": "Spec-Driven Development harness for Claude Code: spec, plan, implement and review flow with checks.",
+  "description": "Claude Code plugins: sdd, a spec-driven development flow with checks, plus architecture, ops and React skills Claude applies on its own.",
   "owner": {
     "name": "hack0xield"
   },
@@ -13,6 +13,21 @@
       "name": "sdd",
       "source": "./plugins/sdd",
       "description": "Spec-Driven Development flow: spec-creator, implementation-planner and implement skills, implementer and reviewer agents, spec and plan checks, stack adapters."
+    },
+    {
+      "name": "architecture",
+      "source": "./plugins/architecture",
+      "description": "Architecture rules Claude applies on its own: Onion Architecture (layers, inward dependencies, ports, tests with fakes at the ports)."
+    },
+    {
+      "name": "ops",
+      "source": "./plugins/ops",
+      "description": "Deploy and run rules Claude applies on its own: Docker Compose on your own hosts over SSH, with health gates, restarts, backups, rollback and server bootstrap."
+    },
+    {
+      "name": "react",
+      "source": "./plugins/react",
+      "description": "React rules Claude applies on its own: Vercel Engineering's performance rules, for Next.js and client-only apps."
     }
   ]
 }

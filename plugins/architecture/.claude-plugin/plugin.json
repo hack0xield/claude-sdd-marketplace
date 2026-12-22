@@ -1,0 +1,11 @@
+{
+  "name": "architecture",
+  "version": "0.0.0",
+  "description": "Architecture rules Claude applies on its own: Onion Architecture (layers, inward dependencies, ports, tests with fakes at the ports).",
+  "author": {
+    "name": "hack0xield"
+  },
+  "repository": "https://github.com/hack0xield/claude-sdd-marketplace",
+  "license": "MIT",
+  "keywords": ["architecture", "onion-architecture", "ports-and-adapters", "clean-architecture", "testing"]
+}

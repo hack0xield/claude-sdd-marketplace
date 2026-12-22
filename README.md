@@ -1,6 +1,6 @@
 # claude-sdd
 
-A Claude Code plugin marketplace with one plugin, **`sdd`**: a spec-driven development flow for Claude Code. You approve a spec, then a plan, and Claude builds the feature, runs your checks and has two fresh agents review the result before you merge.
+A Claude Code plugin marketplace. Its main plugin, **`sdd`**, is a spec-driven development flow for Claude Code: you approve a spec, then a plan, and Claude builds the feature, runs your checks and has two fresh agents review the result before you merge. [Three smaller plugins](#more-plugins) hold engineering rules Claude applies on its own.
 
 ```
 claude plugin marketplace add https://github.com/hack0xield/claude-sdd-marketplace.git --scope project
@@ -60,11 +60,31 @@ A criterion in a spec looks like this:
 
 It works with any stack. Built-in adapters cover Python with uv, ruff and pytest (`python-uv`) and Node with Biome and Vitest (`node-biome-vitest`). The `generic` adapter takes your own lint and test commands, or you can write an adapter for your repo. A repo can hold several projects with different stacks.
 
+## More plugins
+
+Skills only: no commands to learn. Claude loads a skill when a task matches its description, and each skill reads your project's `CLAUDE.md` first, so what your project decides wins. They work with or without `sdd`.
+
+| Plugin | Skill | Claude applies it when |
+|---|---|---|
+| [`architecture`](plugins/architecture/README.md) | `onion` | Adding, moving, wiring or testing code in a project that follows Onion, hexagonal or clean architecture |
+| [`ops`](plugins/ops/README.md) | `docker-compose` | Deploying to your own hosts with Docker Compose over SSH, without a registry; a failed deploy or a service down |
+| [`react`](plugins/react/README.md) | `performance` | Making React or Next.js code fast: Vercel Engineering's 70 rules (MIT), fitted to Next.js or client-only apps |
+
+Install any of them the same way as `sdd`, with its own name:
+
+```
+claude plugin install architecture@claude-sdd --scope project
+```
+
+Each plugin has its own version and changelog. Install only the ones that fit the repo: every installed skill's description is loaded in each session.
+
 ## Requirements
 
 - Claude Code with plugin support.
 - `python3` 3.10 or newer on PATH. The scripts use only the standard library, whatever your project's stack.
 - A git repository.
+
+The skill-only plugins need only Claude Code.
 
 ## Install
 
@@ -79,7 +99,7 @@ Set `CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1` to keep the last checkout
 
 ## Update and pin
 
-Auto-update is off for this marketplace. To update, run `claude plugin update sdd@claude-sdd`, then `/reload-plugins`. To stay on one release, pin `ref` to its tag (`sdd--v<version>`) on the marketplace source in `.claude/settings.json`. What changed in each release: [CHANGELOG](plugins/sdd/CHANGELOG.md).
+Auto-update is off for this marketplace. To update, run `claude plugin update sdd@claude-sdd` (or another plugin's name), then `/reload-plugins`. Each plugin is released on its own and tagged `<plugin>--v<version>`. To stay on one release, pin `ref` to its tag on the marketplace source in `.claude/settings.json`; a pin holds every plugin from this marketplace at that commit. What changed in each release: each plugin's `CHANGELOG.md` ([sdd's](plugins/sdd/CHANGELOG.md)).
 
 **Status:** `0.x`, used daily in one repo. Until 1.0, a minor version may break `sdd.json` or the doc layout; the changelog says how to migrate.
 
@@ -89,17 +109,19 @@ Auto-update is off for this marketplace. To update, run `claude plugin update sd
 - [flow.md](plugins/sdd/docs/flow.md): the steps, who does each and what each writes.
 - [conventions.md](plugins/sdd/docs/conventions.md): the rules for specs, plans, IDs, review and the harness. Skills cite it as `conventions <n.n>`.
 - [RATIONALE.md](plugins/sdd/docs/RATIONALE.md): why the flow looks like this, with the numbers that settled each choice.
-- [Plugin README](plugins/sdd/README.md): the plugin's components and requirements at a glance.
+- [sdd README](plugins/sdd/README.md): the plugin's components and requirements at a glance.
 
 ## This repo
 
 ```
 .claude-plugin/marketplace.json   the catalog: one entry per plugin
-plugins/sdd/                      the plugin; only this folder is copied on install
+plugins/<name>/                   one plugin; only its folder is copied on install
+plugins/sdd/                      the flow
   skills/ agents/ commands/ hooks/
   bin/ lib/sdd/                   CLI launchers and their Python code, with stack adapters
   docs/ templates/ tests/
-docs/                             docs about this repo, not shipped with the plugin
+plugins/architecture/ ops/ react/ skills only: skills/<skill>/SKILL.md
+docs/ site/ scripts/              docs, the catalog site and the release script; not shipped
 ```
 
 Contributing, testing and releasing: [CONTRIBUTING.md](CONTRIBUTING.md).
