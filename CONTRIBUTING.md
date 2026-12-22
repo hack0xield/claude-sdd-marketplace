@@ -23,6 +23,7 @@ CI runs these on every push and pull request (`.github/workflows/validate.yml`):
 claude plugin validate --strict .
 claude plugin validate --strict plugins/sdd
 pytest -q plugins/sdd/tests
+pytest -q scripts/tests
 ```
 
 ## Rules
@@ -39,9 +40,33 @@ pytest -q plugins/sdd/tests
 
 `version` lives only in `plugins/sdd/.claude-plugin/plugin.json`. Users get a new copy only when it changes.
 
-1. Bump the version. A removed or renamed `sdd.json` field is a major bump, a new skill or adapter a minor bump, and a fix a patch. Before 1.0, a breaking change is a minor bump.
-2. Move the `Unreleased` entries in `plugins/sdd/CHANGELOG.md` under the new version and date.
-3. Commit, tag `sdd--v<version>`, and push the commit and the tag.
+1. While you work, add each user-visible change under `## Unreleased` at the top of `plugins/sdd/CHANGELOG.md`.
+2. Pick the bump. A removed or renamed `sdd.json` field is a major bump, a new skill or adapter a minor bump, and a fix a patch. Before 1.0, a breaking change is a minor bump.
+3. From a clean, up-to-date `main`, run the release script with a Python that has `pytest`:
+
+   ```
+   python3 scripts/release.py minor --dry-run   # every check, nothing written
+   python3 scripts/release.py minor             # or patch, major, or an explicit X.Y.Z
+   ```
+
+   It refuses to run on a dirty tree, off `main`, behind `origin/main`, with an empty `## Unreleased` section, with a version not higher than the current one, or with a tag that already exists. It runs the checks above, sets `version`, renames `## Unreleased` to `## <version> (<UTC date>)`, commits `Release sdd <version>` and tags `sdd--v<version>`. Then it asks before pushing the commit and the tag together. With `--no-push`, or if you answer no, it pushes nothing and prints how to push or undo the release.
+
+## Roll back a bad release
+
+Roll forward: never delete a pushed tag or force-push `main`. Users who already updated keep their cached copy, so rewriting history does not take a release back. It only breaks pins to the tag and clones that track `main`.
+
+1. `git revert <commit>` the bad change on `main`. To return the plugin to the last good release as a whole, revert every commit between the two tags except the bad release's own `Release sdd` commit, and keep the changelog as released:
+
+   ```
+   git revert --no-commit sdd--v<good>..sdd--v<bad>~1
+   git checkout HEAD -- plugins/sdd/CHANGELOG.md
+   ```
+
+   `version` stays at the bad release, so the fix ships as a higher version than anything users have installed.
+2. Under `## Unreleased`, say what was reverted and why, then `git commit`.
+3. Release a patch: `python3 scripts/release.py patch`.
+
+Until the fix is out, a user can pin `ref` to the last good tag on the marketplace source in their `.claude/settings.json` (see the root README, "Update and pin").
 
 ## License
 

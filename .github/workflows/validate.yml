@@ -30,3 +30,7 @@ jobs:
           else
             echo "no plugin tests yet"
           fi
+      - name: Test release script
+        run: |
+          pip install pytest
+          pytest -q scripts/tests
