@@ -1,6 +1,6 @@
 {
   "name": "sdd",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Spec-Driven Development flow: spec-creator, implementation-planner and implement skills, implementer and reviewer agents, spec and plan checks, stack adapters.",
   "author": {
     "name": "hack0xield"

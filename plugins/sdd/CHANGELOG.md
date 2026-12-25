@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-25)
 
 - Fix: the git guard now lets `spec-editor`'s spec commit through when it starts with one `cd <dir> &&`. Before this fix, an agent whose shell started in a subfolder ran `cd <root> && git commit …`, and the owner was asked to approve it.
 
