@@ -189,6 +189,30 @@ def test_spec_editor_risky_commits_ask(repo: Path, command: str) -> None:
     assert ASK in hook_output(command, EDITOR, repo)
 
 
+def test_spec_editor_may_cd_to_the_root_first(repo: Path) -> None:
+    start = repo / "docs" / "specs"
+    assert ALLOW in hook_output(f"cd {repo} && git add docs/specs/spec.md", EDITOR, start)
+    stage(repo, "docs/specs/spec.md")
+    assert ALLOW in hook_output(f"cd {repo} && {COMMIT}", EDITOR, start)
+    assert ALLOW in hook_output(f"cd ../.. && {COMMIT}", EDITOR, start)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd {repo} && git add src.py",
+        "cd {repo} && git add docs/specs/spec.md && git push",
+        "cd {repo} && cd docs && git add specs/spec.md",
+        "cd {repo}; git add docs/specs/spec.md",
+        "cd $HOME && git add docs/specs/spec.md",
+        "cd {repo}/missing && git add docs/specs/spec.md",
+        "cd {repo} && git push",
+    ],
+)
+def test_spec_editor_cd_prefix_keeps_the_limits(repo: Path, command: str) -> None:
+    assert ASK in hook_output(command.format(repo=repo), EDITOR, repo / "docs")
+
+
 def test_spec_editor_commit_asks_when_a_file_outside_docs_is_staged(repo: Path) -> None:
     stage(repo, "docs/specs/spec.md", "src.py")
     assert ASK in hook_output(COMMIT, EDITOR, repo)

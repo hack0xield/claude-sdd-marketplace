@@ -4,9 +4,9 @@ Reads the hook's JSON on stdin. Prints the `ask` decision for a git write, or no
 One exception (the `spec-editor` agent): an agent `git.exempt_agents` in `.claude/sdd.json`
 names (default `sdd:spec-editor`) may run `git add <paths>` with every path under the docs
 root, and `git commit -m '…'` when only paths under it are staged; the command must be that
-one git call, with no shell operators or expansions. The hook answers `allow` for it, since
-no permission rule allows `git commit` and the owner already approved the change in the
-calling session. `git.guard: false` turns the hook off.
+one git call, with no shell operators or expansions but one leading `cd <dir> &&`. The hook
+answers `allow` for it, since no permission rule allows `git commit` and the owner already
+approved the change in the calling session. `git.guard: false` turns the hook off.
 """
 
 from __future__ import annotations
@@ -117,8 +117,19 @@ def commit_allowed(args: list[str], root: Path, docs: Path) -> bool:
     )
 
 
+CD = re.compile(r"cd +([^ ;&|<>()$`'\"\\*?\[{~\n]+) *&& *(.*)", re.DOTALL)
+
+
 def exempt(command: str, cwd: Path, docs_root: Path | None = None) -> bool:
-    """True for the one `git add` or `git commit` call spec-editor may run."""
+    """True for the one `git add` or `git commit` call spec-editor may run, optionally after
+    one `cd <dir> &&` (an agent's shell may start in a subfolder)."""
+    command = command.strip()
+    cd = CD.fullmatch(command)
+    if cd:
+        cwd = cwd / cd.group(1)
+        command = cd.group(2)
+        if not cwd.is_dir():
+            return False
     if not plain(command):
         return False
     try:

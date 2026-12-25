@@ -28,7 +28,7 @@ If the `sdd:spec-creator` skill text is not in your context, load it with Skill 
    - Caller `planner`: leave `plan.md` alone, whether it exists or not. The planner owns it.
    - Caller `implement`: load `sdd:implementation-planner` with Skill and update `plan.md` by its Start (`approved` or `in progress`): only the steps, Verification lines and Constraints the change affects. Never change a step marked `[x]`; an `[x]` step the change makes wrong becomes `- [ ] R0.<n> spec: <what changed> — <step>` in Open findings. Mark `[x]` the caller's `[!]` items the change answers.
 4. **Check.** `sdd-check-spec <folder>` passes.
-5. **Commit** on the current branch, as two separate Bash calls from the repo root, each exactly one git command, with no `-C`, `&&`, `;`, pipes, `$( )` or globs (the git guard lets only this through):
+5. **Commit** on the current branch, as two separate Bash calls, each exactly one git command, run from the repo root or after one leading `cd <repo root> && `, with no `-C`, other `&&`, `;`, pipes, `$( )` or globs (the git guard lets only this through without asking the owner):
    - `git add <path> …`: `spec.md` and each other requirement doc you changed, by name, all under the docs folder. Never `plan.md`: it stays uncommitted, as the flow leaves it.
    - `git commit -m 'Spec <folder>: <what changed>' -m '<the Co-Authored-By trailer this session's attribution gives>'`, with single quotes (write `'\''` for an apostrophe). The `Spec ` prefix tells `reviewer` the change is the spec writer's.
    If the guard refuses, stop and report it; don't try another form.
